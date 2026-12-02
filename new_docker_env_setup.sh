@@ -8,51 +8,36 @@ set -e
 
 echo "============================================================"
 echo "  Docker 容器环境一键搭建"
-echo "  CUDA Toolkit 12.8 + Python 3.11 + PyTorch 2.9.1 (cu128)"
+echo "  Python 3.11 + PyTorch 2.9.1 (CPU)"
 echo "============================================================"
 echo ""
 
 # ======================== Step 1: 基础工具 ========================
-echo "=== [1/4] 安装基础工具 (wget, git, curl) ==="
+echo "=== [1/2] 安装基础工具 (wget, git, curl) ==="
 apt-get update
 apt-get install -y wget git curl
-echo "[1/4] 完成"
+echo "[1/2] 完成"
 echo ""
 
-# ======================== Step 2: CUDA Toolkit ========================
-echo "=== [2/4] 安装 CUDA Toolkit 12.8 ==="
+# ======================== Step 2: CUDA Toolkit (已注释 - 无GPU) ========================
+# echo "=== [2/4] 安装 CUDA Toolkit 12.8 ==="
+# rm -f /home/huangxin/code_list/cuda-keyring_1.1-1_all.deb
+# cd /home/huangxin/code_list
+# wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
+# dpkg -i cuda-keyring_1.1-1_all.deb
+# apt-get update
+# apt-get install -y cuda-toolkit-12-8
+# export PATH=/usr/local/cuda-12.8/bin:$PATH
+# export LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64:$LD_LIBRARY_PATH
+# if ! grep -q 'cuda-12.8' ~/.bashrc 2>/dev/null; then
+#     echo 'export PATH=/usr/local/cuda-12.8/bin:$PATH' >> ~/.bashrc
+#     echo 'export LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64:$LD_LIBRARY_PATH' >> ~/.bashrc
+# fi
+# nvcc --version
+# echo "[2/4] 完成"
 
-# 清理可能存在的旧密钥包
-rm -f /home/huangxin/code_list/cuda-keyring_1.1-1_all.deb
-
-# 下载并安装 CUDA 密钥
-cd /home/huangxin/code_list
-wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
-dpkg -i cuda-keyring_1.1-1_all.deb
-
-# 安装 CUDA Toolkit
-apt-get update
-apt-get install -y cuda-toolkit-12-8
-
-# 配置环境变量（避免重复追加）
-# 立即生效（当前脚本进程）
-export PATH=/usr/local/cuda-12.8/bin:$PATH
-export LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64:$LD_LIBRARY_PATH
-
-# 持久化到 ~/.bashrc（避免重复追加）
-if ! grep -q 'cuda-12.8' ~/.bashrc 2>/dev/null; then
-    echo 'export PATH=/usr/local/cuda-12.8/bin:$PATH' >> ~/.bashrc
-    echo 'export LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64:$LD_LIBRARY_PATH' >> ~/.bashrc
-fi
-
-# 验证
-echo "CUDA 版本:"
-nvcc --version
-echo "[2/4] 完成"
-echo ""
-
-# ======================== Step 3: Python 3.11 ========================
-echo "=== [3/4] 安装 Python 3.11 ==="
+# ======================== Step 2: Python 3.11 ========================
+echo "=== [2/2] 安装 Python 3.11 ==="
 apt-get update
 apt-get install -y software-properties-common
 add-apt-repository ppa:deadsnakes/ppa -y
@@ -60,22 +45,24 @@ apt-get update
 apt-get install -y python3.11 python3.11-venv python3.11-dev 
 apt install -y python3-pip
 
-# 创建软链接
-ln -sf /usr/bin/python3   /usr/local/bin/python
-ln -sf /usr/bin/pip3      /usr/local/bin/pip
+# 创建软链接 —— 指向 3.11
+ln -sf /usr/bin/python3.11  /usr/local/bin/python
+ln -sf /usr/bin/pip3        /usr/local/bin/pip
 
 echo "Python 版本: $(python --version)"
 echo "pip 版本: $(pip --version)"
-echo "[3/4] 完成"
+echo "[2/2] 完成"
 echo ""
 
-# ======================== Step 4: PyTorch ========================
-echo "=== [4/4] 安装 PyTorch 2.9.1 (CUDA 12.8) ==="
-pip install --break-system-packages \
+# ======================== PyTorch (CPU版本) ========================
+echo "=== 安装 PyTorch 2.9.1 (CPU) ==="
+# 用 python3.11 自带的 pip，避免 pip 版本过旧不支持 --break-system-packages
+python -m pip install --upgrade pip
+python -m pip install \
     torch==2.9.1 \
     torchvision==0.24.1 \
     torchaudio==2.9.1 \
-    --index-url https://download.pytorch.org/whl/cu128
+    --index-url https://download.pytorch.org/whl/cpu
 
 echo "[4/4] 完成"
 echo ""
@@ -85,9 +72,6 @@ echo "============================================================"
 echo "  环境搭建完成！验证结果："
 echo "============================================================"
 echo ""
-echo "CUDA:"
-nvcc --version | grep "release"
-echo ""
 echo "Python:"
 python --version
 echo ""
@@ -96,10 +80,6 @@ python -c "
 import torch
 print(f'  PyTorch 版本: {torch.__version__}')
 print(f'  CUDA 可用:    {torch.cuda.is_available()}')
-print(f'  GPU 数量:     {torch.cuda.device_count()}')
-if torch.cuda.is_available():
-    for i in range(torch.cuda.device_count()):
-        print(f'  GPU {i}: {torch.cuda.get_device_name(i)}')
 "
 echo ""
 echo "============================================================"

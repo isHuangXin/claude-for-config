@@ -1,6 +1,11 @@
 #!/bin/bash
 set -e
 
+if [ "$EUID" -ne 0 ]; then
+    echo "此脚本需要 root 权限运行（apt-get 需要写入 /var/lib/apt，否则会报 Permission denied）。请以 root 运行，例如：sudo bash docker_claude_setup.sh" >&2
+    exit 1
+fi
+
 echo "=== [1/4] 安装 Node.js ==="
 apt-get update
 apt-get install -y curl
